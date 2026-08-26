@@ -1,0 +1,41 @@
+# Frozen kit configuration for the benchmark. Passed via `kit --config`.
+# YAML keys mirror kit's CLI flag names / config sections -- kit binds each flag
+# to a viper key, so a config-file key and the equivalent flag are the same
+# setting.
+#
+# kit is github.com/mark3labs/kit: a native Go agent built on Charm's `fantasy`
+# LLM library. Unlike hax-config.json this file CAN carry comments, so its
+# intent lives inline rather than in the README.
+
+# --- Provider routing (the contamination-critical part) ------------------------
+# The model string is "<provider>/<model>". kit stamps the provider half and the
+# model half onto every message entry in the session JSONL, and telemetry.py
+# asserts they are exactly PROVIDER_ID ("bench") and MODEL
+# ("qwen3.8-27b-sglang"). So the provider MUST be spelled "bench".
+model: bench/qwen3.8-27b-sglang
+
+# "bench" is not in kit's embedded model database, so declare it as a brand-new
+# provider in the `providers:` config section (internal/models/provider_overrides.go
+# -- kit's supported way to point at an internal LLM gateway). This registers
+# "bench" in the model registry with the OpenAI-compatible chat wire that sglang
+# serves, so `bench/<model>` routes to dgx and stamps provider=bench.
+providers:
+  bench:
+    name: "Bench sglang"
+    wire: openai-compat            # plain OpenAI /chat/completions, which sglang serves
+    baseUrl: http://dgx:8888/v1
+    apiKeyEnv: [KIT_BENCH_KEY]     # the adapter exports a dummy value; sglang needs no real auth
+
+# --- Sampling: pinned to the same values as omp-bench.yml / hax extra_body ------
+temperature: 0.7
+top-p: 0.8
+top-k: 20
+
+# CAVEAT: kit exposes no repetition_penalty knob. It has --frequency-penalty and
+# --presence-penalty (different, OpenAI-style parameters) and no extra_body
+# passthrough to reach sglang's repetition_penalty, so the bench's
+# repetition_penalty=1.05 -- which omp and hax both pin -- CANNOT be matched for
+# kit. Documented, unavoidable sampling asymmetry; left at kit's default (none).
+max-tokens: 32768   # avoid kit's 8192 default truncating long edits
+
+stream: false

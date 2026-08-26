@@ -1,0 +1,24 @@
+{
+  "providers": {
+    "bench": {
+      "baseUrl": "http://dgx:8888/v1",
+      "api": "openai-completions",
+      "apiKey": "bench-noauth",
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "models": [
+        {
+          "id": "qwen3.8-27b-sglang",
+          "name": "qwen3.8-27b-sglang",
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "samplingParams": {
+            "temperature": 0.7,
+            "top_p": 0.8,
+            "top_k": 20,
+            "repetition_penalty": 1.05
+          }
+        }
+      ]
+    }
+  }
+}
