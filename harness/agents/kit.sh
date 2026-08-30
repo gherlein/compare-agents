@@ -18,7 +18,18 @@ agent_run() {
   # archives it and telemetry.py reads it (parse_kit globs
   # $out/home/.kit/sessions/**/*.jsonl). A fresh HOME has no ~/.kit.yml, so the
   # only configuration kit sees is the one --config points at.
-  mkdir -p "$out/home/.config"
+  #
+  # Provider registration: kit (v0.56.0) has NO config-file `providers:` section
+  # -- a provider must exist in kit's model registry, which it loads from the
+  # models.dev cache at $XDG_DATA_HOME/kit/providers.json (default
+  # $HOME/.local/share/kit). So seed that cache with the "bench" provider
+  # (config/kit-bench-providers.json, models.dev api.json schema): kit then
+  # resolves bench/<model> and, because the provider has an `api` URL and the
+  # @ai-sdk/openai-compatible npm, auto-routes it through openaicompat to sglang.
+  # This lands in the isolated trial HOME, so it never touches the operator's kit.
+  mkdir -p "$out/home/.config" "$out/home/.local/share/kit"
+  cp "$REPO_ROOT/config/kit-bench-providers.json" \
+     "$out/home/.local/share/kit/providers.json"
 
   # kit has no --cwd flag; the subshell scopes the cd and the env to this run.
   # stdin is closed: kit treats a positional prompt as non-interactive input and
@@ -31,9 +42,12 @@ agent_run() {
   #
   # The cap is external `timeout`, identical to the other agents. --max-steps 0
   # removes kit's step cap so the wall-clock cap is the only limit. --quiet,
-  # --no-skills, --no-extensions and --no-prompt-templates strip kit's optional
-  # skill/rule/plugin surfaces so the measured behavior is kit's core loop, the
-  # same normalization omp gets with --no-skills --no-rules --no-extensions.
+  # --no-extensions and --no-prompt-templates strip kit's optional plugin/rule
+  # surfaces so the measured behavior is kit's core loop, the same normalization
+  # omp gets with --no-skills --no-rules --no-extensions. This kit build has no
+  # --no-skills flag (skills are managed by the `kit skill` subcommand); skills
+  # can't contaminate the run regardless because HOME and XDG_CONFIG_HOME are
+  # redirected to a fresh trial dir with no ~/.config/kit/skills to discover.
   # A session is persisted by default (NOT --no-session), which is what
   # telemetry.py parses.
   (
@@ -44,7 +58,7 @@ agent_run() {
     GOCACHE="${GOCACHE:-$HOME/.cache/go-build}" \
     timeout --signal=TERM --kill-after=60s "$max_time" \
       kit --config "$REPO_ROOT/config/kit-bench.yml" \
-        --quiet --no-skills --no-extensions --no-prompt-templates \
+        --quiet --no-extensions --no-prompt-templates \
         --max-steps 0 \
         "$(cat "$prompt_file")" \
       < /dev/null > "$out/agent.out" 2> "$out/agent.err"

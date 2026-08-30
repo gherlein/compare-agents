@@ -14,17 +14,16 @@
 # ("qwen3.8-27b-sglang"). So the provider MUST be spelled "bench".
 model: bench/qwen3.8-27b-sglang
 
-# "bench" is not in kit's embedded model database, so declare it as a brand-new
-# provider in the `providers:` config section (internal/models/provider_overrides.go
-# -- kit's supported way to point at an internal LLM gateway). This registers
-# "bench" in the model registry with the OpenAI-compatible chat wire that sglang
-# serves, so `bench/<model>` routes to dgx and stamps provider=bench.
-providers:
-  bench:
-    name: "Bench sglang"
-    wire: openai-compat            # plain OpenAI /chat/completions, which sglang serves
-    baseUrl: http://dgx:8888/v1
-    apiKeyEnv: [KIT_BENCH_KEY]     # the adapter exports a dummy value; sglang needs no real auth
+# "bench" is not in kit's embedded model database. kit v0.56.0 has NO config-file
+# `providers:` override section (that struct key does not exist -- it would be
+# silently ignored here), so the provider is registered a different way: the kit
+# adapter seeds kit's models.dev cache ($HOME/.local/share/kit/providers.json)
+# from config/kit-bench-providers.json before each run. That entry gives "bench"
+# an `api` URL (http://dgx:8888/v1) and the @ai-sdk/openai-compatible npm, so
+# kit resolves `bench/<model>`, auto-routes it through openaicompat to sglang,
+# and the model string below keeps the provider half spelled "bench".
+# See harness/agents/kit.sh for the seeding step and config/kit-bench-providers.json
+# for the provider/model definition (baseUrl + KIT_BENCH_KEY live there).
 
 # --- Sampling: pinned to the same values as omp-bench.yml / hax extra_body ------
 temperature: 0.7
