@@ -19,7 +19,10 @@ import statistics
 import subprocess
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-RESULTS = REPO / "results"
+# Results are namespaced by target (see harness/lib.sh) so dgx and local runs
+# coexist. Defaults to dgx to match the harness default.
+TARGET = os.environ.get("TARGET", "dgx")
+RESULTS = REPO / "results" / TARGET
 TRIALS_DIR = RESULTS / "trials"
 ANCHOR_DIR = REPO / "spec" / "anchor"
 REFERENCE_BIN = REPO / "spec" / "reference" / "pngdec-reference"

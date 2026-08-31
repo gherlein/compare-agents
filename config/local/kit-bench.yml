@@ -1,0 +1,27 @@
+# Frozen kit configuration for the local (Lemonade) target. Passed via
+# `kit --config`. Identical to config/dgx/kit-bench.yml except the endpoint and
+# model id; see the dgx copy for the full rationale on provider registration.
+
+# --- Provider routing (the contamination-critical part) ------------------------
+# The model string is "<provider>/<model>". kit stamps both halves onto every
+# session entry, and telemetry.py asserts they are exactly PROVIDER_ID ("bench")
+# and MODEL ("Qwen3.8-27B-GGUF"). So the provider MUST be spelled "bench".
+model: bench/Qwen3.8-27B-GGUF
+
+# "bench" is not in kit's embedded model database, and kit v0.56.0 has no
+# config-file `providers:` section. The kit adapter seeds kit's models.dev cache
+# ($HOME/.local/share/kit/providers.json) from config/local/kit-bench-providers.json
+# before each run; that entry gives "bench" an `api` URL
+# (http://localhost:13305/api/v1) and the @ai-sdk/openai-compatible npm, so kit
+# resolves bench/<model> and auto-routes it through openaicompat to Lemonade.
+
+# --- Sampling: pinned to the same values as omp-bench.yml / hax extra_body ------
+temperature: 0.7
+top-p: 0.8
+top-k: 20
+
+# CAVEAT: kit exposes no repetition_penalty knob (documented in the dgx copy);
+# left at kit's default. Unavoidable sampling asymmetry, same on both targets.
+max-tokens: 32768   # avoid kit's 8192 default truncating long edits
+
+stream: false

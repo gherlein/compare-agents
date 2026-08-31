@@ -7,6 +7,26 @@ AGENT="${1:?usage: trial.sh <agent> <n>}"
 NUM="${2:?usage: trial.sh <agent> <n>}"
 load_agent "$AGENT"
 
+# Refuse to run concurrently with another trial (single-slot server; timings
+# assume no concurrency). Held for this script's lifetime, released on exit.
+acquire_trial_lock
+
+# Tear down the agent's process tree on interrupt. Ctrl-C on `make` kills make
+# but orphans the trial's timeout/agent/inhibit children, which then keep
+# generating; this trap kills that tree explicitly. agent_pid is set only while
+# the agent is running (it is backgrounded below so this trap can reach it).
+on_interrupt() {
+  trap - INT TERM
+  log "${TRIAL_ID:-trial}: interrupted; stopping agent"
+  if [ -n "${agent_pid:-}" ]; then
+    kill_tree TERM "$agent_pid"
+    sleep 2
+    kill_tree KILL "$agent_pid"
+  fi
+  exit 130
+}
+trap on_interrupt INT TERM
+
 # Generous on purpose: the prior experiment measured that a tight cap strands
 # correct code and corrupts completion-rate data. Recorded per trial in
 # meta.json so runs at different caps are never compared blind.
@@ -40,7 +60,7 @@ git -C "$TREE" -c user.name=bench -c user.email=bench@localhost \
   commit -qm "requirements"
 
 server_model_present || die "$MODEL not served at $SERVER_URL"
-MODEL_PATH="$(curl -sS --max-time 15 "$SERVER_URL/get_model_info" | jq -r .model_path)"
+MODEL_PATH="$(server_model_info | jq -r .model_path)"
 read -r RTT_AVG _ <<<"$(rtt_ms)"
 AGENT_VERSION="$(agent_version)"
 SERVER_BEFORE="$(server_counters)"
@@ -49,8 +69,18 @@ START_NS="$(date +%s%N)"
 
 log "$TRIAL_ID: running $AGENT (cap $MAX_TIME)"
 set +e
-agent_run "$TREE" "$OUT" "$TRIAL_ID" "$MAX_TIME" "$REPO_ROOT/spec/PROMPT.txt"
+# Backgrounded so on_interrupt can reach the agent's process tree via agent_pid
+# while `wait` blocks; wait returns the agent's own exit status (or 128+signal
+# if it was signalled). The external `timeout` inside agent_run still enforces
+# MAX_TIME independently.
+# 9>&- closes the lock fd in the agent subprocess so it can never hold the lock
+# (flock follows the open file description across inherited fds); only this
+# script holds it, and it releases when this script exits.
+agent_run "$TREE" "$OUT" "$TRIAL_ID" "$MAX_TIME" "$REPO_ROOT/spec/PROMPT.txt" 9>&- &
+agent_pid=$!
+wait "$agent_pid"
 AGENT_EXIT=$?
+agent_pid=""
 set -e
 
 END_NS="$(date +%s%N)"
@@ -88,6 +118,7 @@ rsync -a --exclude '.git/' "$TREE/" "$OUT/tree/"
 jq -n \
   --arg trial_id "$TRIAL_ID" --arg agent "$AGENT" \
   --arg agent_version "$AGENT_VERSION" --arg driver "$(hostname)" \
+  --arg target "$TARGET" \
   --arg server_url "$SERVER_URL" --arg model "$MODEL" \
   --arg model_path "$MODEL_PATH" \
   --arg requirements_sha256 "$(sha256sum "$REPO_ROOT/spec/REQUIREMENTS.md" | cut -d' ' -f1)" \

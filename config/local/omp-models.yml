@@ -1,0 +1,25 @@
+# Frozen provider definition for omp trials on the local (Lemonade) target.
+# Seeded into every throwaway omp profile as models.yml by the omp adapter
+# (harness/agents/omp.sh). See config/dgx/omp-models.yml for the full rationale;
+# only the endpoint and model id differ here.
+#
+# The discovery type must be exactly `openai-models-list`. During shakedown an
+# invalid type made omp reject this provider SILENTLY and fall back to the
+# driver's local ollama daemon, which answered the prompt with a different
+# model. Nothing in the produced code reveals that; only the provider stamped
+# on each session record does, which is what telemetry.py voids trials on.
+providers:
+  bench:
+    # The /v1 suffix is required: omp appends OpenAI paths directly to baseUrl.
+    # Lemonade's OpenAI base is /api/v1.
+    baseUrl: http://localhost:13305/api/v1
+    api: openai-completions
+    auth: none
+    discovery:
+      type: openai-models-list
+    modelOverrides:
+      # Lemonade reports 262144 for this model; the pin guards against
+      # server-side config drift changing a control with nothing recording it.
+      # preflight.sh cross-checks the live value.
+      "Qwen3.8-27B-GGUF":
+        contextWindow: 262144

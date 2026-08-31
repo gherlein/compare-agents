@@ -21,7 +21,7 @@ agent_run() {
   # is per-trial, so no auth/session/catalog state leaks between trials.
   local agent_dir="$out/home/.pi/agent"
   mkdir -p "$agent_dir"
-  cp "$REPO_ROOT/config/pi-models.json" "$agent_dir/models.json"
+  cp "$CONFIG_DIR/pi-models.json" "$agent_dir/models.json"
 
   # pi has no --cwd flag; the subshell scopes the cd and the env to this run.
   # stdin is closed: with a prompt argument pi must not read a piped stdin (and
@@ -47,7 +47,7 @@ agent_run() {
     GOCACHE="${GOCACHE:-$HOME/.cache/go-build}" \
     timeout --signal=TERM --kill-after=60s "$max_time" \
       pi --print --offline \
-        --model bench/qwen3.8-27b-sglang \
+        --model "$PROVIDER_ID/$MODEL" \
         --session-dir "$out/session" \
         --no-skills --no-extensions --no-prompt-templates --no-context-files \
         "$(cat "$prompt_file")" \

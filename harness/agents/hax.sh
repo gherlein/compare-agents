@@ -12,7 +12,7 @@ agent_run() {
   # output directory both isolates the trial from the operator's own hax
   # setup and puts the session jsonl where the harness archives it.
   mkdir -p "$out/xdg/config/hax" "$out/xdg/state" "$out/xdg/cache"
-  cp "$REPO_ROOT/config/hax-config.json" "$out/xdg/config/hax/config.json"
+  cp "$CONFIG_DIR/hax-config.json" "$out/xdg/config/hax/config.json"
 
   # hax has no --cwd flag; the subshell scopes the cd and the env to this run.
   # stdin is closed: with a prompt argument hax must not read a piped stdin.

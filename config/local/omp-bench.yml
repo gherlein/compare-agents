@@ -1,0 +1,78 @@
+# Frozen omp overlay for the local (Lemonade) target. Identical to
+# config/dgx/omp-bench.yml except the model roles name the Lemonade model id;
+# the rationale for each block lives in the dgx copy.
+
+# One server, one model, so every role routes to it.
+modelRoles:
+  default: bench/Qwen3.8-27B-GGUF
+  smol: bench/Qwen3.8-27B-GGUF
+  commit: bench/Qwen3.8-27B-GGUF
+  plan: bench/Qwen3.8-27B-GGUF
+  slow: bench/Qwen3.8-27B-GGUF
+  vision: bench/Qwen3.8-27B-GGUF
+
+# Sampling is a pinned control, identical to hax's extra_body pins in
+# hax-config.json. Note Lemonade (llama.cpp) may not honor every knob the same
+# way sglang does; see HARNESS.md.
+temperature: 0.7
+topP: 0.8
+topK: 20
+repetitionPenalty: 1.05
+
+# Non-negotiable. With a fallback chain configured, a stalled or rate-limited
+# server finishes the turn on a different provider and the trial silently
+# scores the wrong stack.
+retry:
+  modelFallback: false
+  enabled: true
+  maxRetries: 10
+
+# Raised from omp's ~300s defaults: a stream timeout is a wall-clock control,
+# and a default sized for cloud APIs turns a long local prefill into a spurious
+# failure. hax's http.idle_timeout is pinned to the same 900s.
+providers:
+  streamFirstEventTimeoutSeconds: 900
+  streamIdleTimeoutSeconds: 900
+
+# Cross-trial state. Each of these would let trial N see trial N-1's
+# conclusions.
+memories:
+  enabled: false
+autolearn:
+  enabled: false
+hindsight:
+  mentalModelsEnabled: false
+  mentalModelAutoSeed: false
+contextPromotion:
+  enabled: false
+branchSummary:
+  enabled: false
+recap:
+  enabled: false
+
+# Model-switching machinery.
+prewalk:
+  enabled: false
+advisor:
+  enabled: false
+
+# No outside information: the task must be solved from REQUIREMENTS.md.
+exa:
+  enabled: false
+
+# Non-interactive runs cannot answer prompts.
+tools:
+  approvalMode: yolo
+
+# Deliberately left ON. Context overflow handling is part of the agent bundle
+# being measured; the compaction count is recorded per trial.
+compaction:
+  enabled: true
+  midTurnEnabled: true
+
+# Left ON: a repetition loop is a real failure mode and part of the bundle.
+model:
+  loopGuard:
+    enabled: true
+  toolCallLoopGuard:
+    enabled: true

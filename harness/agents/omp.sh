@@ -27,7 +27,7 @@ agent_run() {
     || die "cannot resolve omp profile dir for $profile"
   [ -n "$dir" ] || die "omp returned an empty profile dir for $profile"
   mkdir -p "$dir"
-  cp "$REPO_ROOT/config/omp-models.yml" "$dir/models.yml"
+  cp "$CONFIG_DIR/omp-models.yml" "$dir/models.yml"
 
   # stdin is closed: omp treats a pipe on stdin as piped input and blocks
   # waiting for EOF, which under nohup or cron would hang every trial until
@@ -37,7 +37,7 @@ agent_run() {
   # stopped by the identical mechanism.
   timeout --signal=TERM --kill-after=60s "$max_time" \
     omp -p --profile "$profile" \
-    --config "$REPO_ROOT/config/omp-bench.yml" \
+    --config "$CONFIG_DIR/omp-bench.yml" \
     --cwd "$tree" --session-dir "$out/session" \
     --no-skills --no-rules --no-extensions --no-title --auto-approve \
     "$(cat "$prompt_file")" \

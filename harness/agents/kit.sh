@@ -28,7 +28,7 @@ agent_run() {
   # @ai-sdk/openai-compatible npm, auto-routes it through openaicompat to sglang.
   # This lands in the isolated trial HOME, so it never touches the operator's kit.
   mkdir -p "$out/home/.config" "$out/home/.local/share/kit"
-  cp "$REPO_ROOT/config/kit-bench-providers.json" \
+  cp "$CONFIG_DIR/kit-bench-providers.json" \
      "$out/home/.local/share/kit/providers.json"
 
   # kit has no --cwd flag; the subshell scopes the cd and the env to this run.
@@ -57,7 +57,7 @@ agent_run() {
     KIT_BENCH_KEY="bench-noauth" \
     GOCACHE="${GOCACHE:-$HOME/.cache/go-build}" \
     timeout --signal=TERM --kill-after=60s "$max_time" \
-      kit --config "$REPO_ROOT/config/kit-bench.yml" \
+      kit --config "$CONFIG_DIR/kit-bench.yml" \
         --quiet --no-extensions --no-prompt-templates \
         --max-steps 0 \
         "$(cat "$prompt_file")" \

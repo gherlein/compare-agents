@@ -54,6 +54,41 @@ make score            # scores.json / scores.md in results/
 Batches are resumable: a trial with a valid `meta.json` is skipped on re-run,
 so an interrupted `make run-all` continues where it stopped.
 
+## Targets
+
+`TARGET` selects the inference stack; it defaults to `dgx`, so every command
+above is unchanged. The other target, `local`, points the whole harness at this
+host's Lemonade server (llama.cpp, OpenAI-compatible) at `localhost:13305`
+serving `Qwen3.8-27B-GGUF`.
+
+```sh
+make preflight TARGET=local
+make trial AGENT=hax N=0 TARGET=local
+make run-all TRIALS=10 TARGET=local
+make score TARGET=local
+make compare                       # dgx vs local, headline metrics side by side
+```
+
+Each target is defined by one file, `config/targets/<target>.sh`, which sets the
+server constants (`SERVER_URL`, `MODEL`, `EXPECTED_MODEL_PATH`,
+`EXPECTED_CONTEXT_LENGTH`, `PROVIDER_ID`, `CONFIG_DIR`) and the three
+server-introspection functions the harness calls (`server_model_info`,
+`server_running_reqs`, `server_counters`) -- so `preflight.sh` and `trial.sh`
+carry no stack-specific shapes. Per-agent configs live under `config/<target>/`.
+Results and agent workspaces are namespaced by target
+(`results/<target>/`, `~/.cache/compare-agents/worktrees/<target>/`), so dgx and
+local runs coexist and neither clobbers the other.
+
+**Comparing across targets is NOT a controlled peer comparison.** The whole
+premise of "What is held constant" below is one pinned server and model. The
+`local` target deliberately breaks that: it is a different backend (llama.cpp vs
+sglang) and a different quantization (GGUF Q4_K_XL vs NVFP4). A dgx-vs-local
+comparison measures this host's *whole stack* against dgx's, not the same model
+on two boxes. Within a single target the agent is still the only variable, so
+per-target results remain clean; only the cross-target delta carries the caveat.
+One sampling knob also differs by stack: Lemonade (llama.cpp) may not honor
+`repetition_penalty`/`top_k` identically to sglang.
+
 ## How a trial works
 
 ```mermaid
