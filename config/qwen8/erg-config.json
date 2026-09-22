@@ -1,0 +1,26 @@
+{
+  "default_provider": "bench",
+  "default_shape": "coder",
+  "auto_instructions": false,
+  "compact_at": 209715,
+  "providers": {
+    "bench": {
+      "type": "openai",
+      "base_url": "http://dgx1:4000/v1",
+      "model": "qwen-q8",
+      "params": {
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "repetition_penalty": 1.05
+      }
+    }
+  },
+  "shapes": {
+    "coder": {
+      "loop": "oneshot",
+      "tools": ["read", "list", "glob", "grep", "search", "write", "edit", "bash"],
+      "skills": [".agents/skills/*"]
+    }
+  }
+}

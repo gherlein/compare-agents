@@ -15,7 +15,7 @@ import pathlib
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-AGENTS = ["omp", "hax", "kit", "pi"]
+AGENTS = ["omp", "hax", "kit", "pi", "erg"]
 
 # (json key in by_agent, label, is_median_iqr, digits). Rates are plain floats;
 # the rest are median/IQR dicts from score.py.

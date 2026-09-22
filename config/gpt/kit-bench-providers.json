@@ -1,0 +1,24 @@
+{
+  "providers": {
+    "bench": {
+      "id": "bench",
+      "env": ["KIT_BENCH_KEY"],
+      "npm": "@ai-sdk/openai-compatible",
+      "api": "http://dgx1:4000/v1",
+      "name": "Bench LiteLLM (gpt-oss cloud)",
+      "models": {
+        "gpt-oss-120b-cloud": {
+          "id": "gpt-oss-120b-cloud",
+          "name": "gpt-oss-120b-cloud (LiteLLM->Ollama Cloud)",
+          "family": "qwen",
+          "attachment": false,
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "cost": { "input": 0, "output": 0 },
+          "limit": { "context": 131072, "output": 32768 }
+        }
+      }
+    }
+  }
+}

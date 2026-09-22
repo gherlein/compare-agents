@@ -11,12 +11,12 @@
 # a second model for plan/slow roles; here that would break the single-model
 # premise and the server only exposes one model anyway.
 modelRoles:
-  default: bench/qwen3.8-27b-sglang
-  smol: bench/qwen3.8-27b-sglang
-  commit: bench/qwen3.8-27b-sglang
-  plan: bench/qwen3.8-27b-sglang
-  slow: bench/qwen3.8-27b-sglang
-  vision: bench/qwen3.8-27b-sglang
+  default: bench/local-qwen
+  smol: bench/local-qwen
+  commit: bench/local-qwen
+  plan: bench/local-qwen
+  slow: bench/local-qwen
+  vision: bench/local-qwen
 
 # Sampling is a pinned control, identical to hax's extra_body pins in
 # hax-config.json. Values carried over from the prior experiment (Qwen coder
@@ -74,6 +74,25 @@ exa:
 # Non-interactive runs cannot answer prompts.
 tools:
   approvalMode: yolo
+
+# Skills: the shared control set is seeded into $cwd/.agents/skills before each
+# run (harness seed_skills). Only omp's PROJECT-level `agents` provider is
+# enabled, so omp discovers exactly that directory. Every USER-level source is
+# disabled -- critical because omp isolates via --profile, NOT a fresh HOME, so
+# an enabled claude/pi/codex user source would scan the OPERATOR's real
+# ~/.claude/skills etc. and leak skills into omp alone. The other project
+# sources (.claude, .agent) are disabled too; only .agents/skills is seeded. This
+# is the "same skills available" control -- the identical set every agent gets.
+skills:
+  enabled: true
+  enableAgentsProject: true
+  enableAgentsUser: false
+  enableClaudeUser: false
+  enableClaudeProject: false
+  enablePiUser: false
+  enablePiProject: false
+  enableCodexUser: false
+  customDirectories: []
 
 # Deliberately left ON. Context overflow handling is part of the agent bundle
 # being measured; the compaction count is recorded per trial.

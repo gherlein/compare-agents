@@ -63,8 +63,8 @@ and recorded in every trial's metadata:
 
 | Control | How it is pinned |
 |---|---|
-| Inference server | One host: sglang at `dgx:8888`, recorded and checked |
-| Model | `qwen3.8-27b-sglang` (weights `RadixArk/Qwen3.8-27B-NVFP4`), 262144 context |
+| Inference server | One host: LiteLLM proxy at `dgx:4000` fronting Ollama, recorded and checked |
+| Model | `local-qwen` (LiteLLM alias for `ollama_chat/qwen3-coder-next:q4_K_M`), 262144 context |
 | Context window | Identical server-side limit for both agents |
 | Sampling parameters | Identical temperature/topP (vendor-recommended, per prior findings) |
 | Task | Frozen `spec/REQUIREMENTS.md`, byte-identical across all trials |

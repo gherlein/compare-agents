@@ -1,6 +1,6 @@
 {
   "provider": "bench",
-  "model": "qwen3.8-27b-sglang",
+  "model": "local-qwen",
   "context_limit": 262144,
   "catalog": {
     "url": "",
@@ -12,7 +12,7 @@
   "providers": {
     "bench": {
       "display_name": "bench",
-      "base_url": "http://dgx:8888/v1",
+      "base_url": "http://dgx1:4000/v1",
       "extra_body": {
         "temperature": 0.7,
         "top_p": 0.8,

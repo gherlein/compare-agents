@@ -1,0 +1,24 @@
+{
+  "provider": "bench",
+  "model": "qwen-q8",
+  "context_limit": 262144,
+  "catalog": {
+    "url": "",
+    "refresh": "0"
+  },
+  "http": {
+    "idle_timeout": "15m"
+  },
+  "providers": {
+    "bench": {
+      "display_name": "bench",
+      "base_url": "http://dgx1:4000/v1",
+      "extra_body": {
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "repetition_penalty": 1.05
+      }
+    }
+  }
+}

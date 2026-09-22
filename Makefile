@@ -1,5 +1,5 @@
 # Runs directly on the driver machine. TARGET selects the inference stack:
-# dgx (default -- sglang at dgx:8888) or local (this host's Lemonade at
+# dgx (default -- LiteLLM->Ollama at dgx:4000) or local (this host's Lemonade at
 # localhost:13305). Results and workspaces are namespaced per target, so the
 # two never collide. Every target below runs in place against this checkout.
 #

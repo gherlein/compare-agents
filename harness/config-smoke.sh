@@ -19,11 +19,14 @@ for agent in $AGENTS; do
     out="$SMOKE_ROOT/$agent"
     tree="$out/ws"
     mkdir -p "$out" "$tree"
+    # Same skill provisioning as a real trial, so config-smoke exercises the
+    # skill-loading path too.
+    seed_skills "$tree"
     log "config-smoke: $agent"
     # Snapshot the pinned server's counters around the run and write a minimal
     # meta.json with the delta. omp/hax verify routing from their per-turn
     # session stamps and ignore this; kit's headless log carries no stamps, so
-    # telemetry.py verifies kit's routing from the sglang request-counter delta
+    # telemetry.py verifies kit/erg routing from the LiteLLM request-counter delta
     # (see the kit branch in telemetry.py). Without a meta.json here that
     # server-side proof would be unavailable and kit's smoke would falsely void.
     server_before="$(server_counters)"

@@ -1,0 +1,34 @@
+{
+  "default_provider": "bench",
+  "default_shape": "coder",
+  "auto_instructions": false,
+  "compact_at": 800000,
+  "providers": {
+    "bench": {
+      "type": "openai",
+      "base_url": "http://dgx1:4000/v1",
+      "model": "claude-sonnet",
+      "params": {
+        "temperature": 1
+      }
+    }
+  },
+  "shapes": {
+    "coder": {
+      "loop": "oneshot",
+      "tools": [
+        "read",
+        "list",
+        "glob",
+        "grep",
+        "search",
+        "write",
+        "edit",
+        "bash"
+      ],
+      "skills": [
+        ".agents/skills/*"
+      ]
+    }
+  }
+}

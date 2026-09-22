@@ -64,6 +64,22 @@ exa:
 tools:
   approvalMode: yolo
 
+# Skills: the shared control set is seeded into $cwd/.agents/skills before each
+# run (harness seed_skills). Only omp's PROJECT-level `agents` provider is
+# enabled; every USER-level source is disabled so omp cannot scan the operator's
+# ~/.claude/skills etc. (omp isolates via --profile, not a fresh HOME). This is
+# the "same skills available" control -- identical to config/dgx/omp-bench.yml.
+skills:
+  enabled: true
+  enableAgentsProject: true
+  enableAgentsUser: false
+  enableClaudeUser: false
+  enableClaudeProject: false
+  enablePiUser: false
+  enablePiProject: false
+  enableCodexUser: false
+  customDirectories: []
+
 # Deliberately left ON. Context overflow handling is part of the agent bundle
 # being measured; the compaction count is recorded per trial.
 compaction:

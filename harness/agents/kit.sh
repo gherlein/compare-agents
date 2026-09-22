@@ -25,7 +25,7 @@ agent_run() {
   # $HOME/.local/share/kit). So seed that cache with the "bench" provider
   # (config/kit-bench-providers.json, models.dev api.json schema): kit then
   # resolves bench/<model> and, because the provider has an `api` URL and the
-  # @ai-sdk/openai-compatible npm, auto-routes it through openaicompat to sglang.
+  # @ai-sdk/openai-compatible npm, auto-routes it through openaicompat to LiteLLM.
   # This lands in the isolated trial HOME, so it never touches the operator's kit.
   mkdir -p "$out/home/.config" "$out/home/.local/share/kit"
   cp "$CONFIG_DIR/kit-bench-providers.json" \
@@ -43,13 +43,20 @@ agent_run() {
   # The cap is external `timeout`, identical to the other agents. --max-steps 0
   # removes kit's step cap so the wall-clock cap is the only limit. --quiet,
   # --no-extensions and --no-prompt-templates strip kit's optional plugin/rule
-  # surfaces so the measured behavior is kit's core loop, the same normalization
-  # omp gets with --no-skills --no-rules --no-extensions. This kit build has no
-  # --no-skills flag (skills are managed by the `kit skill` subcommand); skills
-  # can't contaminate the run regardless because HOME and XDG_CONFIG_HOME are
-  # redirected to a fresh trial dir with no ~/.config/kit/skills to discover.
-  # A session is persisted by default (NOT --no-session), which is what
-  # telemetry.py parses.
+  # surfaces so the measured behavior is kit's core loop.
+  #
+  # Skills: the shared control set is seeded into $tree/.agents/skills, but kit's
+  # main-CLI auto-discovery scans $cwd/.kit/skills (and ~/.config/kit/skills),
+  # NOT .agents/skills -- so each seeded skill directory is loaded EXPLICITLY with
+  # a repeatable --skill. HOME/XDG_CONFIG_HOME are redirected to a fresh trial
+  # dir, so kit's own skill locations are empty and only the seeded control set
+  # is loaded. A session is persisted by default (NOT --no-session), which is
+  # what telemetry.py parses.
+  local skill_args=()
+  local d
+  for d in "$tree"/.agents/skills/*/; do
+    [ -f "$d/SKILL.md" ] && skill_args+=(--skill "$d")
+  done
   (
     cd "$tree" || exit 1
     HOME="$out/home" \
@@ -60,6 +67,7 @@ agent_run() {
       kit --config "$CONFIG_DIR/kit-bench.yml" \
         --quiet --no-extensions --no-prompt-templates \
         --max-steps 0 \
+        "${skill_args[@]}" \
         "$(cat "$prompt_file")" \
       < /dev/null > "$out/agent.out" 2> "$out/agent.err"
   )

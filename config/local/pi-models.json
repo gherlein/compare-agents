@@ -4,7 +4,7 @@
       "baseUrl": "http://localhost:13305/api/v1",
       "api": "openai-completions",
       "apiKey": "bench-noauth",
-      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false, "supportsStore": false },
       "models": [
         {
           "id": "Qwen3.8-27B-GGUF",

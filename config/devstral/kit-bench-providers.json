@@ -1,0 +1,24 @@
+{
+  "providers": {
+    "bench": {
+      "id": "bench",
+      "env": ["KIT_BENCH_KEY"],
+      "npm": "@ai-sdk/openai-compatible",
+      "api": "http://dgx1:4000/v1",
+      "name": "Bench LiteLLM (devstral)",
+      "models": {
+        "devstral": {
+          "id": "devstral",
+          "name": "devstral (LiteLLM->Ollama)",
+          "family": "qwen",
+          "attachment": false,
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "cost": { "input": 0, "output": 0 },
+          "limit": { "context": 131072, "output": 32768 }
+        }
+      }
+    }
+  }
+}

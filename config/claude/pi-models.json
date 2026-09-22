@@ -1,0 +1,25 @@
+{
+  "providers": {
+    "bench": {
+      "baseUrl": "http://dgx1:4000/v1",
+      "api": "openai-completions",
+      "apiKey": "bench-noauth",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
+        "supportsStore": false
+      },
+      "models": [
+        {
+          "id": "claude-sonnet",
+          "name": "claude-sonnet",
+          "contextWindow": 1000000,
+          "maxTokens": 32768,
+          "samplingParams": {
+            "temperature": 1
+          }
+        }
+      ]
+    }
+  }
+}

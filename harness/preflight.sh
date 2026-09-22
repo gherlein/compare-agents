@@ -43,6 +43,7 @@ OMP_VERSION="$(bash -lc 'omp --version' | tail -1)"
 HAX_VERSION="$(hax --version)"
 KIT_VERSION="$(kit --version)"
 PI_VERSION="$(pi --version)"
+ERG_VERSION="$(erg --version)"
 
 jq -n \
   --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg driver "$(hostname)" \
@@ -64,6 +65,8 @@ jq -n \
   --arg kit_bench_sha256 "$(sha256sum "$CONFIG_DIR/kit-bench.yml" | cut -d' ' -f1)" \
   --arg pi_version "$PI_VERSION" \
   --arg pi_models_sha256 "$(sha256sum "$CONFIG_DIR/pi-models.json" | cut -d' ' -f1)" \
+  --arg erg_version "$ERG_VERSION" \
+  --arg erg_config_sha256 "$(sha256sum "$CONFIG_DIR/erg-config.json" | cut -d' ' -f1)" \
   --argjson rtt_avg_ms "${RTT_AVG:-null}" --argjson rtt_max_ms "${RTT_MAX:-null}" '
   {
     timestamp: $ts, driver: $driver, target: $target, server_url: $server_url,
@@ -75,7 +78,7 @@ jq -n \
     server: $model_info.server,
     local_ollama_on_driver: $local_ollama,
     server_busy_requests: $running_reqs,
-    agents: {omp: $omp_version, hax: $hax_version, kit: $kit_version, pi: $pi_version},
+    agents: {omp: $omp_version, hax: $hax_version, kit: $kit_version, pi: $pi_version, erg: $erg_version},
     go_version: $go_version, python_version: $python_version,
     frozen: {
       requirements_sha256: $requirements_sha256,
@@ -84,7 +87,8 @@ jq -n \
       omp_models_sha256: $omp_models_sha256,
       hax_config_sha256: $hax_config_sha256,
       kit_bench_sha256: $kit_bench_sha256,
-      pi_models_sha256: $pi_models_sha256
+      pi_models_sha256: $pi_models_sha256,
+      erg_config_sha256: $erg_config_sha256
     },
     rtt_avg_ms: $rtt_avg_ms, rtt_max_ms: $rtt_max_ms,
     ok: (
@@ -105,6 +109,7 @@ jq -r '"target         \(.target) (\(.server_url))",
        "hax            \(.agents.hax)",
        "kit            \(.agents.kit)",
        "pi             \(.agents.pi)",
+       "erg            \(.agents.erg)",
        "rtt avg ms     \(.rtt_avg_ms)",
        "OK             \(.ok)"' "$OUT"
 

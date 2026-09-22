@@ -35,11 +35,16 @@ agent_run() {
   #
   # The cap is external `timeout`, not omp's --max-time, so both agents are
   # stopped by the identical mechanism.
+  # --no-skills is intentionally NOT passed: skills are the shared control set
+  # seeded into $tree/.agents/skills, which omp discovers via its
+  # enableAgentsProject provider (omp-bench.yml disables every user-level and
+  # non-agents skill source, so nothing leaks from the operator's home). --no-rules
+  # and --no-extensions still strip omp's other discovery surfaces.
   timeout --signal=TERM --kill-after=60s "$max_time" \
     omp -p --profile "$profile" \
     --config "$CONFIG_DIR/omp-bench.yml" \
     --cwd "$tree" --session-dir "$out/session" \
-    --no-skills --no-rules --no-extensions --no-title --auto-approve \
+    --no-rules --no-extensions --no-title --auto-approve \
     "$(cat "$prompt_file")" \
     < /dev/null > "$out/agent.out" 2> "$out/agent.err"
   exit_code=$?

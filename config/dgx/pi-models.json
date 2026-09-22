@@ -1,14 +1,14 @@
 {
   "providers": {
     "bench": {
-      "baseUrl": "http://dgx:8888/v1",
+      "baseUrl": "http://dgx1:4000/v1",
       "api": "openai-completions",
       "apiKey": "bench-noauth",
-      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false, "supportsStore": false },
       "models": [
         {
-          "id": "qwen3.8-27b-sglang",
-          "name": "qwen3.8-27b-sglang",
+          "id": "local-qwen",
+          "name": "local-qwen",
           "contextWindow": 262144,
           "maxTokens": 32768,
           "samplingParams": {

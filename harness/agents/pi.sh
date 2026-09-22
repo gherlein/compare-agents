@@ -36,10 +36,21 @@ agent_run() {
   # The cap is external `timeout`, identical to the other agents. --print is
   # non-interactive; --offline disables pi's own startup network calls (catalog
   # refresh / update checks) without affecting inference requests -- the "no
-  # network beyond the inference server" control. --no-skills / --no-extensions
-  # / --no-prompt-templates / --no-context-files strip pi's optional discovery
-  # surfaces, matching the normalization omp and kit get. A session is written
-  # to --session-dir, where telemetry.py's parse_pi reads it.
+  # network beyond the inference server" control. --no-extensions /
+  # --no-prompt-templates / --no-context-files strip pi's optional discovery
+  # surfaces. A session is written to --session-dir, where parse_pi reads it.
+  #
+  # Skills: --no-skills is intentionally NOT passed (it would also disable the
+  # explicit --skill). Instead the shared control set seeded into
+  # $tree/.agents/skills is loaded EXPLICITLY, one repeatable --skill per skill
+  # dir, so provisioning does not depend on pi's project-dir discovery name. HOME
+  # is a fresh per-trial dir, so pi's own user-level skill dirs are empty and only
+  # the seeded control set is presented.
+  local skill_args=()
+  local d
+  for d in "$tree"/.agents/skills/*/; do
+    [ -f "$d/SKILL.md" ] && skill_args+=(--skill "$d")
+  done
   (
     cd "$tree" || exit 1
     HOME="$out/home" \
@@ -49,7 +60,8 @@ agent_run() {
       pi --print --offline \
         --model "$PROVIDER_ID/$MODEL" \
         --session-dir "$out/session" \
-        --no-skills --no-extensions --no-prompt-templates --no-context-files \
+        --no-extensions --no-prompt-templates --no-context-files \
+        "${skill_args[@]}" \
         "$(cat "$prompt_file")" \
       < /dev/null > "$out/agent.out" 2> "$out/agent.err"
   )

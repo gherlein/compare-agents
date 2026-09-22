@@ -6,9 +6,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 log()  { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 die()  { printf 'FATAL: %s\n' "$*" >&2; exit 1; }
 
-# Which inference stack this run targets. The default reproduces the original
-# pinned experiment (dgx sglang) so every existing invocation is unchanged;
-# TARGET=local points the whole harness at this host's Lemonade. Each target
+# Which inference stack this run targets. The default (dgx) is the LiteLLM proxy
+# on host dgx fronting Ollama; TARGET=local points the whole harness at this
+# host's Lemonade. Each target
 # file (config/targets/$TARGET.sh) defines the server constants -- SERVER_HOST,
 # SERVER_URL, MODEL, EXPECTED_MODEL_PATH, EXPECTED_CONTEXT_LENGTH, PROVIDER_ID,
 # CONFIG_DIR -- and the three server-introspection functions the harness calls
@@ -35,8 +35,31 @@ RESULTS_ROOT="$REPO_ROOT/results/$TARGET"
 # the primary metric. Archived copies land in results/ after the clock stops.
 WORKTREES_ROOT="${WORKTREES_ROOT:-$HOME/.cache/compare-agents/worktrees/$TARGET}"
 
-# The independent variable of the experiment.
-AGENTS="omp hax kit pi"
+# The independent variable of the experiment. Overridable by env so a run can
+# target a subset, e.g. AGENTS="hax pi erg" make run-all -- the default is all five.
+AGENTS="${AGENTS:-omp hax kit pi erg}"
+
+# The shared skill set provisioned IDENTICALLY onto every agent -- the "same
+# skills available" control. Target-independent: one canonical set for all
+# targets. All five agents use the same <name>/SKILL.md format, so one directory
+# maps onto each. See seed_skills below and HARNESS.md ("Skill provisioning").
+SKILLS_DIR="$REPO_ROOT/config/skills"
+
+# Seed the canonical skill set into a trial workspace at the project-local skills
+# location every agent discovers ($TREE/.agents/skills). hax and omp auto-discover
+# it there (hax from cwd; omp via its enableAgentsProject provider); the kit and
+# pi adapters pass each subdir with --skill; erg's shape lists ".agents/skills/*"
+# (relative to its cwd). Called by trial.sh and config-smoke.sh BEFORE the agent
+# runs, so every agent is presented exactly the same SKILL.md set. Idempotent:
+# the destination is wiped and refilled each call.
+seed_skills() {
+  local tree="$1" dest="$1/.agents/skills"
+  rm -rf "$dest"
+  mkdir -p "$dest"
+  if [ -d "$SKILLS_DIR" ] && [ -n "$(ls -A "$SKILLS_DIR" 2>/dev/null)" ]; then
+    cp -r "$SKILLS_DIR"/. "$dest"/
+  fi
+}
 
 # Sources the adapter for one agent, which must define agent_version and
 # agent_run (contract documented in harness/agents/omp.sh).

@@ -59,6 +59,11 @@ git -C "$TREE" add REQUIREMENTS.md
 git -C "$TREE" -c user.name=bench -c user.email=bench@localhost \
   commit -qm "requirements"
 
+# Provision the shared skill set identically for every agent (the "same skills
+# available" control). Seeded into $TREE/.agents/skills AFTER the requirements
+# commit so the skill files are not part of the agent's git baseline.
+seed_skills "$TREE"
+
 server_model_present || die "$MODEL not served at $SERVER_URL"
 MODEL_PATH="$(server_model_info | jq -r .model_path)"
 read -r RTT_AVG _ <<<"$(rtt_ms)"

@@ -1,0 +1,29 @@
+# Frozen provider definition for omp trials. Seeded into every throwaway omp
+# profile as models.yml by the omp adapter (harness/agents/omp.sh).
+#
+# Why seeding is required: `omp --profile` isolates agent/models.yml along with
+# auth, sessions and caches, so a throwaway profile starts with no custom
+# providers at all and every trial would die in seconds with "No models
+# available".
+#
+# The discovery type must be exactly `openai-models-list`. During shakedown an
+# invalid type made omp reject this provider SILENTLY and fall back to the
+# driver's local ollama daemon, which answered the prompt with a different
+# model. Nothing in the produced code reveals that; only the provider stamped
+# on each session record does, which is what telemetry.py voids trials on.
+providers:
+  bench:
+    # The /v1 suffix is required: omp appends OpenAI paths directly to baseUrl.
+    # This is the LiteLLM proxy on dgx; `devstral` is its alias for Ollama.
+    baseUrl: http://dgx1:4000/v1
+    api: openai-completions
+    auth: none
+    discovery:
+      type: openai-models-list
+    modelOverrides:
+      # LiteLLM reports 131072 for devstral (Ollama num_ctx) via /v1/models and
+      # /model/info, but the pin guards against server-side config drift changing
+      # a control with nothing recording it. preflight.sh cross-checks the live
+      # value.
+      "devstral":
+        contextWindow: 131072

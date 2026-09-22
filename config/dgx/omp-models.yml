@@ -14,14 +14,16 @@
 providers:
   bench:
     # The /v1 suffix is required: omp appends OpenAI paths directly to baseUrl.
-    baseUrl: http://dgx:8888/v1
+    # This is the LiteLLM proxy on dgx; `local-qwen` is its alias for Ollama.
+    baseUrl: http://dgx1:4000/v1
     api: openai-completions
     auth: none
     discovery:
       type: openai-models-list
     modelOverrides:
-      # sglang serves max_model_len 262144 and /v1/models reports it, but the
-      # pin guards against server-side config drift changing a control with
-      # nothing recording it. preflight.sh cross-checks the live value.
-      "qwen3.8-27b-sglang":
+      # LiteLLM reports 262144 for local-qwen (Ollama num_ctx) via /v1/models and
+      # /model/info, but the pin guards against server-side config drift changing
+      # a control with nothing recording it. preflight.sh cross-checks the live
+      # value.
+      "local-qwen":
         contextWindow: 262144

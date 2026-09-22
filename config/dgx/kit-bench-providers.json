@@ -4,12 +4,12 @@
       "id": "bench",
       "env": ["KIT_BENCH_KEY"],
       "npm": "@ai-sdk/openai-compatible",
-      "api": "http://dgx:8888/v1",
-      "name": "Bench sglang",
+      "api": "http://dgx1:4000/v1",
+      "name": "Bench LiteLLM",
       "models": {
-        "qwen3.8-27b-sglang": {
-          "id": "qwen3.8-27b-sglang",
-          "name": "Qwen3.8-27B sglang",
+        "local-qwen": {
+          "id": "local-qwen",
+          "name": "local-qwen (LiteLLM->Ollama)",
           "family": "qwen",
           "attachment": false,
           "reasoning": true,

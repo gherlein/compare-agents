@@ -1,0 +1,40 @@
+# Frozen kit configuration for the benchmark. Passed via `kit --config`.
+# YAML keys mirror kit's CLI flag names / config sections -- kit binds each flag
+# to a viper key, so a config-file key and the equivalent flag are the same
+# setting.
+#
+# kit is github.com/mark3labs/kit: a native Go agent built on Charm's `fantasy`
+# LLM library. Unlike hax-config.json this file CAN carry comments, so its
+# intent lives inline rather than in the README.
+
+# --- Provider routing (the contamination-critical part) ------------------------
+# The model string is "<provider>/<model>". kit stamps the provider half and the
+# model half onto every message entry in the session JSONL, and telemetry.py
+# asserts they are exactly PROVIDER_ID ("bench") and MODEL ("claude-sonnet"). So
+# the provider MUST be spelled "bench".
+model: bench/claude-sonnet
+
+# "bench" is not in kit's embedded model database. kit v0.56.0 has NO config-file
+# `providers:` override section (that struct key does not exist -- it would be
+# silently ignored here), so the provider is registered a different way: the kit
+# adapter seeds kit's models.dev cache ($HOME/.local/share/kit/providers.json)
+# from config/kit-bench-providers.json before each run. That entry gives "bench"
+# an `api` URL (http://dgx1:4000/v1, the LiteLLM proxy) and the
+# @ai-sdk/openai-compatible npm, so kit resolves `bench/<model>`, auto-routes it
+# through openaicompat to LiteLLM (which fronts Ollama), and the model string
+# below keeps the provider half spelled "bench".
+# See harness/agents/kit.sh for the seeding step and config/kit-bench-providers.json
+# for the provider/model definition (baseUrl + KIT_BENCH_KEY live there).
+
+# --- Sampling: pinned to the same values as omp-bench.yml / hax extra_body ------
+temperature: 1
+
+# CAVEAT: kit exposes no repetition_penalty knob. It has --frequency-penalty and
+# --presence-penalty (different, OpenAI-style parameters) and no extra_body
+# passthrough to reach the repetition_penalty the other agents pass through
+# LiteLLM, so the bench's repetition_penalty=1.05 -- which omp and hax both pin
+# -- CANNOT be matched for kit. Documented, unavoidable sampling asymmetry; left
+# at kit's default (none).
+max-tokens: 32768   # avoid kit's 8192 default truncating long edits
+
+stream: false

@@ -1,0 +1,21 @@
+{
+  "provider": "bench",
+  "model": "claude-sonnet",
+  "context_limit": 1000000,
+  "catalog": {
+    "url": "",
+    "refresh": "0"
+  },
+  "http": {
+    "idle_timeout": "15m"
+  },
+  "providers": {
+    "bench": {
+      "display_name": "bench",
+      "base_url": "http://dgx1:4000/v1",
+      "extra_body": {
+        "temperature": 1
+      }
+    }
+  }
+}

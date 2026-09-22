@@ -27,7 +27,7 @@ TRIALS_DIR = RESULTS / "trials"
 ANCHOR_DIR = REPO / "spec" / "anchor"
 REFERENCE_BIN = REPO / "spec" / "reference" / "pngdec-reference"
 SUITE_TIMEOUT = 300
-AGENTS = ["omp", "hax", "kit", "pi"]
+AGENTS = ["omp", "hax", "kit", "pi", "erg"]
 
 
 def leaf_results(go_test_json: str) -> dict[str, bool]:

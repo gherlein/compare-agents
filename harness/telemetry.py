@@ -28,6 +28,7 @@ EDIT_TOOLS = {
     "hax": {"write", "edit"},
     "kit": {"write", "edit"},
     "pi": {"write", "edit"},
+    "erg": {"write", "edit"},
 }
 
 # hax's philosophy routes many capabilities through its bash tool, so an
@@ -235,7 +236,8 @@ def parse_kit(trial_dir: pathlib.Path) -> dict:
 
     # kit does NOT persist per-turn token usage in its session JSONL (only
     # compaction entries carry tokens_before/after). trial.sh already snapshots
-    # sglang's server-side prompt/generation counters around every agent run and
+    # the server's server-side prompt/generation counters (LiteLLM's Prometheus
+    # metrics on dgx) around every agent run and
     # writes the delta to meta.json; since run-all runs trials strictly
     # sequentially, that delta is attributable to this trial. So kit's token
     # figures come from the server counter, not the session log. This is a
@@ -350,7 +352,123 @@ def parse_pi(trial_dir: pathlib.Path) -> dict:
     }
 
 
-PARSERS = {"omp": parse_omp, "hax": parse_hax, "kit": parse_kit, "pi": parse_pi}
+def parse_erg(trial_dir: pathlib.Path) -> dict:
+    # erg (github.com/emergingrobotics/erg) writes one JSONL session per run
+    # under ERG_SESSIONS; the adapter points that at $out/session. The first
+    # line is the session header (session.Meta: id/cwd/created/updated/model/
+    # shape). Every following line is one agent.Item (internal/agent/item.go),
+    # serialized with Go's default field names and keyed by an integer Kind:
+    #   0 user  1 assistant(text)  2 tool_call  3 tool_result
+    #   4 turn_boundary            5 summary(compaction seed)
+    # Item also carries Text, Call {ID,Name,Args}, Result, and Meta.Usage.
+    session_dir = trial_dir / "session"
+    paths = sorted(session_dir.rglob("*.jsonl")) if session_dir.is_dir() else []
+    records = load_records(paths)
+
+    KIND_ASSISTANT, KIND_TOOLCALL, KIND_BOUNDARY, KIND_SUMMARY = 1, 2, 4, 5
+    # The header line has no integer Kind; the item lines do. bool is a subclass
+    # of int in Python but Kind is never a bool, so an isinstance filter cleanly
+    # drops the header and keeps every item (including Kind 0, which is falsy).
+    items = [r for r in records if isinstance(r.get("Kind"), int)
+             and not isinstance(r.get("Kind"), bool)]
+
+    def is_edit_call(call: object) -> bool:
+        if not isinstance(call, dict):
+            return False
+        name = call.get("Name")
+        if name in EDIT_TOOLS["erg"]:
+            return True
+        if name == "bash":
+            # Call.Args is a json.RawMessage of the tool arguments, so after
+            # json.loads it is the decoded object (a dict); tolerate a string too.
+            args = call.get("Args")
+            if isinstance(args, dict):
+                command = args.get("command", "")
+            elif isinstance(args, str):
+                try:
+                    command = json.loads(args or "{}").get("command", "")
+                except json.JSONDecodeError:
+                    command = ""
+            else:
+                command = ""
+            return bash_writes_file(str(command))
+        return False
+
+    # A provider round-trip (a "turn") that requests tools writes exactly one
+    # turn_boundary before its tool calls (loop.go); a round-trip that requests
+    # none is the terminal text turn and writes an assistant item with no
+    # following boundary. So turns == every boundary (each a tool-bearing turn)
+    # plus a lone trailing text turn: an assistant item not immediately followed
+    # by a boundary. This mirrors "count the assistant messages" for the other
+    # agents, whose tool-only turns are still assistant messages.
+    turns = 0
+    for i, it in enumerate(items):
+        kind = it.get("Kind")
+        if kind == KIND_BOUNDARY:
+            turns += 1
+        elif kind == KIND_ASSISTANT:
+            nxt = items[i + 1] if i + 1 < len(items) else None
+            if not (nxt and nxt.get("Kind") == KIND_BOUNDARY):
+                turns += 1
+
+    # turns_before_first_edit: the first edit's own turn wrote the boundary
+    # directly preceding its tool call, so once that call is reached the boundary
+    # count already includes this turn; the turns fully completed before it is
+    # that count minus one. Every earlier turn was tool-bearing (a text-only turn
+    # is terminal and cannot precede a later edit), so each contributed a boundary.
+    turns_before_first_edit = None
+    boundaries_seen = 0
+    for it in items:
+        kind = it.get("Kind")
+        if kind == KIND_BOUNDARY:
+            boundaries_seen += 1
+        elif kind == KIND_TOOLCALL and is_edit_call(it.get("Call")):
+            turns_before_first_edit = max(0, boundaries_seen - 1)
+            break
+
+    # erg records per-turn usage (Meta.Usage) only on text-bearing turns
+    # (loop.go attaches it to the assistant item; a tool-only turn logs no usage),
+    # so the session-log token sum is incomplete. Like kit, erg's token figures
+    # therefore come from the server-side LiteLLM counter delta trial.sh writes to
+    # meta.json -- complete and attributable because trials run sequentially, but
+    # server-side (includes cache/retries), so indicative rather than strictly
+    # comparable to omp/hax/pi's model-reported tokens. turns, tool calls,
+    # first-edit turn, and compactions are read from the session log and are
+    # directly comparable. meta.json is absent during config-smoke, so tokens are
+    # 0 there -- config-smoke only asserts routing.
+    meta_path = trial_dir / "meta.json"
+    server_delta = {}
+    if meta_path.is_file():
+        try:
+            server_delta = json.loads(meta_path.read_text()).get("server_delta") or {}
+        except (json.JSONDecodeError, OSError):
+            server_delta = {}
+    tokens_input = server_delta.get("prompt_tokens", 0) or 0
+    tokens_output = server_delta.get("generation_tokens", 0) or 0
+
+    # erg's session log carries NO per-turn provider/model stamp (only the header
+    # names the model). Its routing is verified server-side in main(), exactly
+    # like kit's, so the stamps are returned empty here.
+    return {
+        "has_records": bool(items),
+        "turns": turns,
+        "tool_calls": sum(1 for it in items if it.get("Kind") == KIND_TOOLCALL),
+        "tokens_input": tokens_input,
+        "tokens_output": tokens_output,
+        "tokens_cache_read": server_delta.get("cached_tokens", 0) or 0,
+        "tokens_cache_write": 0,
+        "tokens_total": tokens_input + tokens_output,
+        "compactions": sum(1 for it in items if it.get("Kind") == KIND_SUMMARY),
+        "model_elapsed_ms": None,
+        "turns_before_first_edit": turns_before_first_edit,
+        "stop_reasons": {},
+        "provider_stamps": [],
+        "model_stamps": [],
+    }
+
+
+PARSERS = {"omp": parse_omp, "hax": parse_hax, "kit": parse_kit, "pi": parse_pi,
+           "erg": parse_erg}
 
 
 def main() -> None:
@@ -368,27 +486,31 @@ def main() -> None:
     meta = json.loads((args.trial / "meta.json").read_text()) \
         if (args.trial / "meta.json").is_file() else {}
 
-    # kit's headless (`kit -p`) session log carries NO per-turn provider/model
-    # stamp -- verified live: it persists neither message-level stamps nor a
-    # model_change / system_prompt entry. So the per-turn-stamp contamination
-    # check the other agents satisfy has nothing to read for kit.
+    # kit's headless (`kit -p`) session log and erg's JSONL session both carry
+    # NO per-turn provider/model stamp -- verified live for kit (it persists
+    # neither message-level stamps nor a model_change / system_prompt entry), and
+    # by construction for erg (agent.Item has no provider/model field; only the
+    # session header names the model). So the per-turn-stamp contamination check
+    # the other agents satisfy has nothing to read for either.
     #
-    # kit is configured (config/kit-bench.yml) with exactly ONE provider and NO
-    # fallback, so -- unlike omp, which silently answered from a local ollama
-    # when its provider broke -- an unreachable server makes kit hard-error
-    # rather than reroute. Its routing is therefore verified SERVER-SIDE: if the
-    # pinned sglang counters that trial.sh snapshots advanced by at least one
-    # request per completed turn, the pinned server demonstrably served every
-    # turn, and the pinned provider/model are attributed to each turn. Absent
-    # that evidence (no meta.json, or too few server requests) the stamps stay
-    # empty and the trial voids exactly like any other unproven routing.
+    # Both are configured with exactly ONE provider and NO fallback (kit:
+    # config/kit-bench.yml; erg: config/<target>/erg-config.json + explicit
+    # --provider/--model), so -- unlike omp, which silently answered from a local
+    # ollama when its provider broke -- an unreachable server makes them
+    # hard-error rather than reroute. Their routing is therefore verified
+    # SERVER-SIDE: if the pinned LiteLLM counters that trial.sh snapshots advanced
+    # by at least one request per completed turn, the pinned proxy demonstrably
+    # served every turn, and the pinned provider/model are attributed to each
+    # turn. Absent that evidence (no meta.json, or too few server requests) the
+    # stamps stay empty and the trial voids exactly like any other unproven
+    # routing.
     routing_verified_via = "session-stamps"
-    if args.agent == "kit" and not any(stats["provider_stamps"]):
+    if args.agent in ("kit", "erg") and not any(stats["provider_stamps"]):
         server_requests = (meta.get("server_delta") or {}).get("requests", 0) or 0
         if stats["turns"] > 0 and server_requests >= stats["turns"]:
             stats["provider_stamps"] = [args.provider] * stats["turns"]
             stats["model_stamps"] = [args.model] * stats["turns"]
-            routing_verified_via = "sglang-request-counter"
+            routing_verified_via = "server-request-counter"
 
     providers = sorted({p for p in stats["provider_stamps"] if p})
     models = sorted({m for m in stats["model_stamps"] if m})
