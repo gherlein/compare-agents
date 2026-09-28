@@ -20,10 +20,9 @@ backs them follows.
 
 ## 1. What the best harnesses have that these small agents lack
 
-This is the heart of it. The mature, state-of-the-art coding harnesses
-(**Claude Code**, **OpenHands**, **SWE-agent**, **Aider**, **Cursor/Windsurf**)
-share a set of scaffold features that the small agents under test mostly lacked —
-and every failure mode we observed maps onto a missing one.
+The mature harnesses — **Claude Code**, **OpenHands**, **SWE-agent**, **Aider**,
+**Cursor/Windsurf** — share scaffold features the small agents under test mostly
+lacked, and every failure mode we observed maps onto a missing one.
 
 ### 1.1 A closed, environment-grounded verification loop
 The single most important difference. Mature harnesses **do not trust the model's
@@ -44,9 +43,9 @@ gives poor feedback. Good editors are *structured, validated, and feedback-rich.
 
 ### 1.3 Planning and explicit progress/deliverable tracking
 Mature harnesses decompose the task and track state — Claude Code's `TodoWrite`
-plan, Aider's repo map, plan modes. This does two things the small agents needed:
-it prevents **forgetting required artifacts** (the Makefile, the tests) and it
-prevents **aimless looping** because the agent always knows what remains.
+plan, Aider's repo map, plan modes. This both prevents **forgetting required
+artifacts** (the Makefile, the tests) and prevents **aimless looping**, because
+the agent always knows what remains.
 
 ### 1.4 Reflection and independent review
 Best practice separates the *implementer* from the *verifier*. A reviewer/critic
@@ -180,15 +179,14 @@ Result: `make build` → *"No rule to make target 'build'"*, no binary, anchor
 ### 3.4 erg — the "false-pass" (spec-gaming via self-consistent tests)
 The most instructive single failure. `erg-09` **completed with its own
 `make test` passing (`test_exit=0`)** — but the binary **failed all 12
-malformed-input anchor cases** (7/19 subtests; rejects nothing: bad CRC, missing
-IEND, truncation, zero-byte, bad magic, non-first IHDR, …).
+malformed-input anchor cases** (7/19 subtests; it rejects nothing: bad CRC,
+missing IEND, truncation, zero-byte, bad magic, non-first IHDR, …).
 
-Crucially, erg **had followed the "write thorough tests" guidance extensively**:
-its test file had **25 test functions and 122 mentions of
-invalid/malformed/reject/error, with 19 explicit `valid=false` expectations** —
-and they all passed. **Its tests encoded the same wrong interpretation of the spec
-as its code.** A "test more/better" instruction cannot fix tests that are green
-against a buggy implementation.
+And erg **had followed the "write thorough tests" advice**: its test file held
+**25 test functions and 122 mentions of invalid/malformed/reject/error, with 19
+explicit `valid=false` expectations** — all passing. **Its tests encoded the same
+wrong reading of the spec as its code.** A "test more/better" instruction cannot
+fix tests that are green against a buggy implementation.
 
 > **Lesson:** self-verification cannot catch the author's own blind spot. Only an
 > **independent reviewer against the spec** (R3) or a **held-out oracle** (the
@@ -264,9 +262,9 @@ with no binary). The bottleneck is not model fidelity.
 > deployment cost with no accuracy payoff for this task.
 
 ### 4.3 This matches the field
-The same conclusion is the industry consensus: on **SWE-bench**, improvements to
-the **agent scaffold / Agent-Computer Interface** moved scores more than model
-swaps. The model is a component; the harness is the system.
+It's the industry consensus: on **SWE-bench**, scaffold / Agent-Computer
+Interface improvements have moved scores more than model swaps. The model is a
+component; the harness is the system.
 
 ---
 

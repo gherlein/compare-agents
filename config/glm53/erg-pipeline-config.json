@@ -1,0 +1,59 @@
+{
+  "default_provider": "coder",
+  "default_shape": "lead",
+  "auto_instructions": false,
+  "compact_at": 104857,
+
+  "providers": {
+    "coder": {
+      "type": "openai",
+      "base_url": "http://dgx1:4000/v1",
+      "model": "glm-5.3",
+      "params": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "repetition_penalty": 1.05 }
+    },
+    "reasoner": {
+      "type": "openai",
+      "base_url": "http://dgx1:4000/v1",
+      "model": "glm-4.5-air",
+      "params": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "repetition_penalty": 1.05 }
+    }
+  },
+
+  "shapes": {
+    "lead": {
+      "loop": "oneshot",
+      "provider": "reasoner",
+      "max_turns": 200,
+      "tools": ["read", "list", "glob", "grep", "bash", "task"],
+      "system": "FILE: /home/gherlein/compare-agents/config/pipeline-prompts/pipeline-lead.md"
+    },
+    "designer": {
+      "loop": "oneshot",
+      "provider": "reasoner",
+      "max_turns": 120,
+      "tools": ["read", "list", "glob", "grep", "write"],
+      "system": "FILE: /home/gherlein/compare-agents/config/pipeline-prompts/pipeline-designer.md"
+    },
+    "implementer": {
+      "loop": "oneshot",
+      "provider": "coder",
+      "max_turns": 300,
+      "tools": ["read", "list", "glob", "grep", "write", "edit", "bash"],
+      "system": "FILE: /home/gherlein/compare-agents/config/pipeline-prompts/pipeline-implementer.md"
+    },
+    "spec-auditor": {
+      "loop": "oneshot",
+      "provider": "reasoner",
+      "max_turns": 100,
+      "tools": ["read", "list", "glob", "grep"],
+      "system": "FILE: /home/gherlein/compare-agents/config/pipeline-prompts/pipeline-auditor.md"
+    },
+    "fixer": {
+      "loop": "oneshot",
+      "provider": "coder",
+      "max_turns": 200,
+      "tools": ["read", "list", "glob", "grep", "write", "edit", "bash"],
+      "system": "FILE: /home/gherlein/compare-agents/config/pipeline-prompts/pipeline-fixer.md"
+    }
+  }
+}

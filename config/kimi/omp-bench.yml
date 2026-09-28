@@ -1,0 +1,108 @@
+# Frozen omp overlay, loaded on every omp trial. Adapted from
+# compare-gx10-to-G1a-coding's omp-bench.yml; the rationale for each block is
+# inherited from that experiment and restated where it still carries weight.
+#
+# Two classes of setting live here: the controls the vision names, and the
+# switches that would otherwise carry state from one trial into the next. A
+# benchmark whose agent remembers the previous trial is not measuring N
+# independent trials.
+
+# One server, one model, so every role routes to it. The prior experiment used
+# a second model for plan/slow roles; here that would break the single-model
+# premise and the server only exposes one model anyway.
+modelRoles:
+  default: bench/kimi-k2.7-code
+  smol: bench/kimi-k2.7-code
+  commit: bench/kimi-k2.7-code
+  plan: bench/kimi-k2.7-code
+  slow: bench/kimi-k2.7-code
+  vision: bench/kimi-k2.7-code
+
+# Sampling is a pinned control, identical to hax's extra_body pins in
+# hax-config.json. Values carried over from the prior experiment (Qwen coder
+# vendor recommendation); greedy decoding was rejected there after a
+# deterministic tool-call repetition loop consumed an entire trial.
+temperature: 0.7
+topP: 0.8
+topK: 20
+repetitionPenalty: 1.05
+
+# Non-negotiable. With a fallback chain configured, a stalled or rate-limited
+# server finishes the turn on a different provider and the trial silently
+# scores the wrong stack. Shakedown demonstrated omp falling back to the
+# driver's local ollama when the bench provider was misconfigured.
+retry:
+  modelFallback: false
+  enabled: true
+  maxRetries: 10
+
+# Raised from omp's ~300s defaults for the same reason as the prior
+# experiment: a stream timeout is a wall-clock control, and a default sized
+# for cloud APIs turns a long local prefill into a spurious failure. hax's
+# http.idle_timeout is pinned to the same 900s in hax-config.json.
+providers:
+  streamFirstEventTimeoutSeconds: 900
+  streamIdleTimeoutSeconds: 900
+
+# Cross-trial state. Each of these would let trial N see trial N-1's
+# conclusions.
+memories:
+  enabled: false
+autolearn:
+  enabled: false
+hindsight:
+  mentalModelsEnabled: false
+  mentalModelAutoSeed: false
+contextPromotion:
+  enabled: false
+branchSummary:
+  enabled: false
+recap:
+  enabled: false
+
+# Model-switching machinery. Any of these would move work onto a different
+# model mid-run, which breaks the single-model premise.
+prewalk:
+  enabled: false
+advisor:
+  enabled: false
+
+# No outside information: the task must be solved from REQUIREMENTS.md.
+exa:
+  enabled: false
+
+# Non-interactive runs cannot answer prompts.
+tools:
+  approvalMode: yolo
+
+# Skills: the shared control set is seeded into $cwd/.agents/skills before each
+# run (harness seed_skills). Only omp's PROJECT-level `agents` provider is
+# enabled, so omp discovers exactly that directory. Every USER-level source is
+# disabled -- critical because omp isolates via --profile, NOT a fresh HOME, so
+# an enabled claude/pi/codex user source would scan the OPERATOR's real
+# ~/.claude/skills etc. and leak skills into omp alone. The other project
+# sources (.claude, .agent) are disabled too; only .agents/skills is seeded. This
+# is the "same skills available" control -- the identical set every agent gets.
+skills:
+  enabled: true
+  enableAgentsProject: true
+  enableAgentsUser: false
+  enableClaudeUser: false
+  enableClaudeProject: false
+  enablePiUser: false
+  enablePiProject: false
+  enableCodexUser: false
+  customDirectories: []
+
+# Deliberately left ON. Context overflow handling is part of the agent bundle
+# being measured; the compaction count is recorded per trial.
+compaction:
+  enabled: true
+  midTurnEnabled: true
+
+# Left ON: a repetition loop is a real failure mode and part of the bundle.
+model:
+  loopGuard:
+    enabled: true
+  toolCallLoopGuard:
+    enabled: true
